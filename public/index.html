@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Peggle Mascot Accessory Designer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-0: #070817;
+      --bg-1: #11163a;
+      --bg-2: #1a2459;
+      --glass: rgba(19, 24, 58, 0.62);
+      --glass-strong: rgba(30, 38, 88, 0.82);
+      --line: rgba(188, 205, 255, 0.18);
+      --line-strong: rgba(188, 205, 255, 0.32);
+      --text: #f3f6ff;
+      --muted: #aeb8df;
+      --accent: #70e3ff;
+      --accent-2: #d5b4ff;
+      --danger: #ff6b9c;
+      --good: #83f0ba;
+      --shadow: 0 20px 70px rgba(0, 0, 0, 0.42);
+      --radius: 18px;
+      font-family: Outfit, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% -10%, rgba(112, 227, 255, 0.2), transparent 34rem),
+        radial-gradient(circle at 100% 5%, rgba(213, 180, 255, 0.18), transparent 30rem),
+        linear-gradient(135deg, var(--bg-0), var(--bg-1) 48%, var(--bg-2));
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    button {
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+    }
+    button:hover { transform: translateY(-1px); border-color: var(--line-strong); background: rgba(255, 255, 255, 0.11); }
+    button.active {
+      color: #06101f; border-color: transparent;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 12px 34px rgba(112, 227, 255, 0.18);
+    }
+    button.danger { color: #fff; border-color: rgba(255, 107, 156, 0.38); background: rgba(255, 107, 156, 0.14); }
+    button.save-btn {
+      color: #06101f; border-color: transparent;
+      background: linear-gradient(135deg, var(--good), #4ae08a);
+      box-shadow: 0 8px 24px rgba(131, 240, 186, 0.2);
+    }
+
+    input, select, textarea {
+      width: 100%; color: var(--text);
+      border: 1px solid var(--line); border-radius: 12px;
+      background: rgba(4, 8, 24, 0.48); outline: none;
+    }
+    input, select { height: 40px; padding: 0 10px; }
+    input[type="color"] { padding: 4px; }
+    textarea {
+      min-height: 160px; resize: vertical; padding: 12px;
+      line-height: 1.45;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 280px minmax(480px, 1fr) 340px;
+      gap: 16px; height: 100vh; padding: 16px;
+    }
+    .panel, .stageWrap {
+      border: 1px solid var(--line); border-radius: var(--radius);
+      background: var(--glass); box-shadow: var(--shadow);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    }
+    .panel { overflow: auto; padding: 16px; }
+
+    .brand { margin-bottom: 18px; }
+    .brand h1 { margin: 0; font-size: 22px; }
+    .brand p { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .brand a { color: var(--accent); text-decoration: none; }
+    .brand a:hover { text-decoration: underline; }
+
+    .section { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+    .section:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+    .section h2 { margin: 0 0 10px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.11em; }
+
+    .toolGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .field { display: grid; gap: 6px; margin-bottom: 10px; }
+    .field label { color: var(--muted); font-size: 12px; }
+    .inline { display: grid; grid-template-columns: 42px 1fr; gap: 8px; }
+
+    .stageWrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; overflow: hidden; }
+    .topbar, .statusbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(5, 9, 28, 0.26);
+    }
+    .statusbar { border-top: 1px solid var(--line); border-bottom: 0; color: var(--muted); font-size: 12px; }
+    .topbarControls { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .canvasShell { display: grid; place-items: center; min-height: 0; padding: 18px; }
+    .canvasFrame {
+      width: min(100%, calc(100vh - 126px)); max-width: 920px;
+      aspect-ratio: 1 / 1; border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.18); overflow: hidden;
+      background:
+        linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.035) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.035) 75%);
+      background-size: 34px 34px;
+      background-position: 0 0, 0 17px, 17px -17px, -17px 0;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.38);
+    }
+
+    svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+    .shape { cursor: grab; }
+    .shape.selected { filter: drop-shadow(0 0 8px rgba(112, 227, 255, 0.72)); }
+    .selectionBox { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 12 8; vector-effect: non-scaling-stroke; pointer-events: none; }
+    .node, .handle { fill: #081021; stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; cursor: move; }
+    .handle { fill: var(--accent-2); }
+
+    .layerList { display: grid; gap: 8px; }
+    .layerItem {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px; background: rgba(255,255,255,0.05); cursor: pointer;
+    }
+    .layerItem.active { border-color: rgba(112,227,255,0.58); background: rgba(112,227,255,0.12); }
+    .layerItem span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+
+    .pill { min-width: 54px; color: #071020; border-radius: 999px; padding: 4px 8px; text-align: center; font-size: 11px; background: var(--accent); }
+    .outputActions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; z-index: 5;
+      transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
+      border: 1px solid rgba(131,240,186,0.38); border-radius: 999px;
+      padding: 10px 14px; color: #eafff4;
+      background: rgba(16,56,46,0.88); box-shadow: var(--shadow);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 1120px) {
+      body { overflow: auto; }
+      .app { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
+      .canvasFrame { width: min(100%, 82vh); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel">
+      <div class="brand">
+        <h1>Accessory Designer</h1>
+        <p>Draw hats and masks on the mascot's 1024 grid. <a href="/gallery.html">Browse Gallery</a></p>
+      </div>
+
+      <section class="section">
+        <h2>Save / Load</h2>
+        <div class="field">
+          <label for="designName">Design name</label>
+          <input id="designName" placeholder="My Cool Hat" value="" />
+        </div>
+        <div class="field">
+          <label for="authorName">Your name</label>
+          <input id="authorName" placeholder="Anonymous" value="" />
+        </div>
+        <button id="saveBtn" class="save-btn" style="width:100%;">Save to Gallery</button>
+        <p class="small" id="saveStatus" style="margin-top:6px;"></p>
+      </section>
+
+      <section class="section">
+        <h2>Draw</h2>
+        <div class="toolGrid">
+          <button class="tool active" data-tool="select">Select</button>
+          <button class="tool" data-tool="rect">Rect</button>
+          <button class="tool" data-tool="ellipse">Ellipse</button>
+          <button class="tool" data-tool="path">Path</button>
+        </div>
+        <div class="row">
+          <button id="undoBtn">Undo</button>
+          <button id="redoBtn">Redo</button>
+        </div>
+        <div class="row">
+          <button id="duplicateBtn">Duplicate</button>
+          <button id="deleteBtn" class="danger">Delete</button>
+        </div>
+        <button id="maskGuideBtn" style="width:100%;margin-top:8px;">Add Mask Guide</button>
+      </section>
+
+      <section class="section">
+        <h2>Reference</h2>
+        <div class="row">
+          <button id="gridBtn" class="active">Grid</button>
+          <button id="ghostBtn" class="active">Mascot</button>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label for="ghostOpacity">Mascot opacity</label>
+          <input id="ghostOpacity" type="range" min="0" max="0.7" step="0.05" value="0.32" />
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Accessory</h2>
+        <div class="field">
+          <label for="accessoryType">Target layer</label>
+          <select id="accessoryType">
+            <option value="hat">Hat</option>
+            <option value="mask">Mask</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="presetSelect">Existing accessory</label>
+          <select id="presetSelect">
+            <option value="tophat">Top Hat</option>
+            <option value="crown">Crown</option>
+            <option value="lion">Lion Mask</option>
+            <option value="visor">Visor</option>
+          </select>
+        </div>
+        <button id="addPresetBtn" style="width:100%;">Add Selected Accessory</button>
+      </section>
+    </aside>
+
+    <section class="stageWrap">
+      <div class="topbar">
+        <div>
+          <strong>1024 x 1024 ViewBox</strong>
+          <div class="small">Pointer coordinates map directly to exported SVG values.</div>
+        </div>
+        <div class="topbarControls">
+          <button id="zoomOutBtn">-</button>
+          <button id="zoomResetBtn">100%</button>
+          <button id="zoomInBtn">+</button>
+        </div>
+      </div>
+      <div class="canvasShell">
+        <div class="canvasFrame">
+          <svg id="canvas" viewBox="0 0 1024 1024" role="img" aria-label="Mascot accessory drawing canvas">
+            <defs>
+              <radialGradient id="bodyGrad" cx="48%" cy="38%" r="66%">
+                <stop offset="0%" stop-color="#64da50" />
+                <stop offset="47%" stop-color="#42B82E" />
+                <stop offset="100%" stop-color="#2a8d16" />
+              </radialGradient>
+              <linearGradient id="rimGrad" x1="18%" y1="16%" x2="92%" y2="94%">
+                <stop offset="0%" stop-color="#52c83e" />
+                <stop offset="50%" stop-color="#38ae24" />
+                <stop offset="100%" stop-color="#207d0c" />
+              </linearGradient>
+              <radialGradient id="eyeGrad" cx="38%" cy="28%" r="75%">
+                <stop offset="0%" stop-color="#12301D" />
+                <stop offset="62%" stop-color="#061513" />
+                <stop offset="100%" stop-color="#020908" />
+              </radialGradient>
+              <pattern id="minorGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+                <path d="M32 0H0V32" fill="none" stroke="rgba(188,205,255,0.14)" stroke-width="1" />
+              </pattern>
+              <pattern id="majorGrid" width="128" height="128" patternUnits="userSpaceOnUse">
+                <rect width="128" height="128" fill="url(#minorGrid)" />
+                <path d="M128 0H0V128" fill="none" stroke="rgba(112,227,255,0.34)" stroke-width="2" />
+              </pattern>
+            </defs>
+            <g id="gridLayer">
+              <rect x="0" y="0" width="1024" height="1024" fill="url(#majorGrid)" />
+              <path d="M512 0V1024M0 512H1024" stroke="rgba(213,180,255,0.46)" stroke-width="2" />
+            </g>
+            <g id="ghostLayer" opacity="0.32" pointer-events="none">
+              <ellipse cx="525" cy="824" rx="330" ry="52" fill="#000" opacity="0.2" />
+              <path fill="url(#rimGrad)" d="M151 690C152 573 189 455 263 359C329 273 422 221 527 211C633 201 734 232 811 302C902 384 958 511 979 637C989 698 980 737 955 765C925 799 876 808 811 805C751 802 726 828 656 830C571 833 503 838 423 827C350 817 331 802 277 805C227 807 188 801 166 779C150 763 146 733 151 690Z" />
+              <path fill="url(#bodyGrad)" d="M168 674C171 563 207 457 274 371C337 291 426 242 527 233C627 224 721 253 793 319C875 394 930 512 952 631C963 690 956 727 934 751C907 781 863 787 804 784C747 781 724 806 657 808C577 811 511 815 434 804C363 794 344 781 288 784C240 787 202 781 184 762C168 745 165 715 168 674Z" />
+              <path fill="#5ad246" opacity="0.36" d="M210 683C213 573 251 462 319 380C377 310 451 275 536 268C626 260 712 283 778 344C850 411 904 514 930 623C942 674 940 714 922 735C895 767 849 765 790 765C731 765 711 787 650 791C571 795 502 797 432 788C365 779 348 765 293 764C246 764 220 753 211 726C207 713 208 699 210 683Z" />
+              <ellipse cx="369" cy="537" rx="29" ry="43" fill="url(#eyeGrad)" />
+              <ellipse cx="645" cy="537" rx="29" ry="43" fill="url(#eyeGrad)" />
+              <ellipse cx="373" cy="566" rx="19" ry="18" fill="#14301D" opacity="0.35" />
+              <ellipse cx="649" cy="566" rx="19" ry="18" fill="#14301D" opacity="0.35" />
+              <ellipse cx="359" cy="514" rx="9" ry="12" fill="#ECF9CC" />
+              <ellipse cx="634" cy="514" rx="9" ry="12" fill="#ECF9CC" />
+              <path d="M342 450C354 444 375 438 388 444C393 446 394 452 390 455C375 454 358 457 343 463C336 464 335 455 342 450Z" fill="#0c2117" opacity="0.86" />
+              <path d="M627 444C641 438 665 443 676 456C681 461 678 467 671 466C655 459 639 457 624 456C618 455 618 447 627 444Z" fill="#0c2117" opacity="0.86" />
+              <path d="M484 585C501 584 518 584 527 586" fill="none" stroke="#0c2117" stroke-width="7" stroke-linecap="round" />
+            </g>
+            <g id="shapeLayer"></g>
+            <g id="uiLayer"></g>
+          </svg>
+        </div>
+      </div>
+      <div class="statusbar">
+        <span id="coordLabel">x 0, y 0</span>
+        <span id="shapeLabel">0 shapes</span>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="section">
+        <h2>Properties</h2>
+        <div class="field">
+          <label for="shapeName">Name</label>
+          <input id="shapeName" placeholder="Select a shape" />
+        </div>
+        <div class="field">
+          <label for="fillCode">Fill</label>
+          <div class="inline">
+            <input id="fillPicker" type="color" value="#101014" />
+            <input id="fillCode" value="#101014" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="strokeCode">Stroke</label>
+          <div class="inline">
+            <input id="strokePicker" type="color" value="#000000" />
+            <input id="strokeCode" value="none" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="strokeWidth">Stroke width</label>
+          <input id="strokeWidth" type="number" min="0" max="80" step="1" value="0" />
+        </div>
+        <div class="field">
+          <label for="opacity">Opacity</label>
+          <input id="opacity" type="range" min="0" max="1" step="0.05" value="1" />
+        </div>
+        <div class="row">
+          <button id="backBtn">Back</button>
+          <button id="forwardBtn">Forward</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Layers</h2>
+        <div id="layerList" class="layerList"></div>
+      </section>
+
+      <section class="section">
+        <h2>Export</h2>
+        <div class="outputActions">
+          <button id="copyBtn" class="active">Copy Code</button>
+          <button id="refreshExportBtn">Refresh</button>
+        </div>
+        <textarea id="exportCode" spellcheck="false"></textarea>
+        <p class="small">Use `color1` or `color2` in Fill/Stroke to export React Native prop bindings like `fill={color1}`.</p>
+      </section>
+
+      <section class="section">
+        <h2>JSON State</h2>
+        <div class="outputActions">
+          <button id="loadJsonBtn">Load JSON</button>
+          <button id="syncJsonBtn">Sync JSON</button>
+        </div>
+        <textarea id="jsonState" spellcheck="false"></textarea>
+      </section>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast">Copied</div>
+
+  <script>
+    const svg = document.getElementById('canvas');
+    const shapeLayer = document.getElementById('shapeLayer');
+    const uiLayer = document.getElementById('uiLayer');
+    const gridLayer = document.getElementById('gridLayer');
+    const ghostLayer = document.getElementById('ghostLayer');
+    const coordLabel = document.getElementById('coordLabel');
+    const shapeLabel = document.getElementById('shapeLabel');
+    const layerList = document.getElementById('layerList');
+    const exportCode = document.getElementById('exportCode');
+    const jsonState = document.getElementById('jsonState');
+    const toast = document.getElementById('toast');
+    const propEls = {
+      shapeName: document.getElementById('shapeName'),
+      fillPicker: document.getElementById('fillPicker'),
+      fillCode: document.getElementById('fillCode'),
+      strokePicker: document.getElementById('strokePicker'),
+      strokeCode: document.getElementById('strokeCode'),
+      strokeWidth: document.getElementById('strokeWidth'),
+      opacity: document.getElementById('opacity'),
+    };
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const DEFAULT_STYLE = { fill: '#101014', stroke: 'none', strokeWidth: 0, opacity: 1 };
+    const MASK_GUIDE_D = 'M151 690C152 573 189 455 263 359C329 273 422 221 527 211C633 201 734 232 811 302C902 384 958 511 979 637C989 698 980 737 955 765C925 799 876 808 811 805C751 802 726 828 656 830C571 833 503 838 423 827C350 817 331 802 277 805C227 807 188 801 166 779C150 763 146 733 151 690Z M287 548C287 462 373 394 512 394C651 394 737 462 737 548C737 616 651 656 512 656C373 656 287 616 287 548Z';
+    const MASK_GUIDE_BOUNDS = { x: 151, y: 211, width: 828, height: 619 };
+    const ACCESSORY_PRESETS = {
+      tophat: {
+        accessoryType: 'hat', label: 'Top Hat',
+        shapes: [
+          { type: 'ellipse', name: 'tophat-brim-shadow', cx: 512, cy: 282, rx: 158, ry: 26, fill: '#09090c', stroke: 'none', strokeWidth: 0, opacity: 0.96 },
+          { type: 'path', name: 'tophat-crown', d: 'M408 130H616L640 276H384Z', bounds: { x: 384, y: 130, width: 256, height: 146 }, fill: '#101014', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'path', name: 'tophat-band', d: 'M397 225H627L632 258H392Z', bounds: { x: 392, y: 225, width: 240, height: 33 }, fill: '#cc2222', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'path', name: 'tophat-highlight', d: 'M422 150H604L612 210H414Z', bounds: { x: 414, y: 150, width: 198, height: 60 }, fill: '#24242b', stroke: 'none', strokeWidth: 0, opacity: 0.45 },
+        ],
+      },
+      crown: {
+        accessoryType: 'hat', label: 'Crown',
+        shapes: [
+          { type: 'path', name: 'crown-points', d: 'M350 309L368 190L455 260L512 142L571 260L657 190L674 309Z', bounds: { x: 350, y: 142, width: 324, height: 167 }, fill: '#ffe36e', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'path', name: 'crown-band', d: 'M350 309H674L661 354H363Z', bounds: { x: 350, y: 309, width: 324, height: 45 }, fill: '#e0a727', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'ellipse', name: 'crown-red-gem', cx: 512, cy: 142, rx: 19, ry: 19, fill: '#ff4d4d', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'ellipse', name: 'crown-left-gem', cx: 455, cy: 260, rx: 15, ry: 15, fill: '#4aaaff', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'ellipse', name: 'crown-right-gem', cx: 571, cy: 260, rx: 15, ry: 15, fill: '#4aaaff', stroke: 'none', strokeWidth: 0, opacity: 1 },
+        ],
+      },
+      lion: {
+        accessoryType: 'mask', label: 'Lion Mask',
+        shapes: [
+          { type: 'path', name: 'lion-left-ear-outer', d: 'M284 347C219 287 205 207 242 174C282 138 358 185 406 282Z', bounds: { x: 219, y: 174, width: 187, height: 173 }, fill: '#8F4E24', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'path', name: 'lion-right-ear-outer', d: 'M740 347C805 287 819 207 782 174C742 138 666 185 618 282Z', bounds: { x: 618, y: 174, width: 201, height: 173 }, fill: '#8F4E24', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'path', name: 'lion-left-ear-inner', d: 'M300 320C263 278 258 233 279 213C303 191 350 225 379 289Z', bounds: { x: 263, y: 213, width: 116, height: 107 }, fill: '#F0A23A', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'path', name: 'lion-right-ear-inner', d: 'M724 320C761 278 766 233 745 213C721 191 674 225 645 289Z', bounds: { x: 645, y: 213, width: 121, height: 107 }, fill: '#F0A23A', stroke: 'none', strokeWidth: 0, opacity: 1 },
+          { type: 'path', name: 'lion-body-template', d: MASK_GUIDE_D, bounds: MASK_GUIDE_BOUNDS, fill: '#A85C28', stroke: 'none', strokeWidth: 0, opacity: 1, fillRule: 'evenodd' },
+          { type: 'path', name: 'lion-mane-cutout', d: 'M182 675L225 586L202 507L268 483L264 405L345 417L390 333L464 394L532 321L594 394L671 333L713 417L793 405L788 483L854 507L829 586L872 675L787 696L769 770L684 746L612 804L536 746L458 804L391 746L308 770L289 696Z M287 548C287 462 373 394 512 394C651 394 737 462 737 548C737 616 651 656 512 656C373 656 287 616 287 548Z', bounds: { x: 182, y: 321, width: 690, height: 483 }, fill: '#D88332', stroke: 'none', strokeWidth: 0, opacity: 1, fillRule: 'evenodd' },
+          { type: 'path', name: 'lion-brow-highlight', d: 'M228 424C302 311 411 258 536 268C658 278 765 355 837 487C747 420 676 389 604 374C532 359 445 363 374 388C311 410 269 436 228 424Z', bounds: { x: 228, y: 268, width: 609, height: 219 }, fill: '#F4B64A', stroke: 'none', strokeWidth: 0, opacity: 0.62 },
+          { type: 'path', name: 'lion-cheek-lines', d: 'M301 718C352 739 405 732 457 764M567 764C620 732 673 739 724 718', bounds: { x: 301, y: 718, width: 423, height: 46 }, fill: 'none', stroke: '#7A3F1D', strokeWidth: 18, opacity: 0.52 },
+        ],
+      },
+      visor: {
+        accessoryType: 'mask', label: 'Visor',
+        shapes: [
+          { type: 'path', name: 'visor-shell', d: 'M288 502C346 461 681 459 736 502C725 574 676 611 603 612H421C348 611 299 574 288 502Z', bounds: { x: 288, y: 459, width: 448, height: 153 }, fill: '#101820', stroke: 'none', strokeWidth: 0, opacity: 0.82 },
+          { type: 'path', name: 'visor-glow', d: 'M318 511C386 487 639 486 707 511C682 543 633 558 559 559H466C393 558 343 543 318 511Z', bounds: { x: 318, y: 486, width: 389, height: 73 }, fill: '#64e7ff', stroke: 'none', strokeWidth: 0, opacity: 0.24 },
+        ],
+      },
+    };
+
+    let editingId = null;
+    let state = { accessoryType: 'hat', shapes: [], selectedId: null, zoom: 1, showGrid: true, showGhost: true };
+    let tool = 'select';
+    let history = [];
+    let future = [];
+    let draft = null;
+    let drag = null;
+    let idCounter = 1;
+
+    function clone(v) { return JSON.parse(JSON.stringify(v)); }
+
+    function pushHistory() {
+      history.push(clone(state));
+      if (history.length > 80) history.shift();
+      future = [];
+    }
+
+    function restore(next) {
+      state = clone(next);
+      idCounter = Math.max(1, ...state.shapes.map(s => Number(String(s.id).replace(/\D/g, '')) || 0)) + 1;
+      render();
+    }
+
+    function undo() { if (!history.length) return; future.push(clone(state)); restore(history.pop()); }
+    function redo() { if (!future.length) return; history.push(clone(state)); restore(future.pop()); }
+
+    function makeId(type) {
+      const prefix = type === 'ellipse' ? 'oval' : type;
+      return `${prefix}-${idCounter++}`;
+    }
+
+    function pointFromEvent(e) {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      const m = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return { x: clamp(round(m.x), 0, 1024), y: clamp(round(m.y), 0, 1024) };
+    }
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function round(v) { return Math.round(v * 10) / 10; }
+    function getSelected() { return state.shapes.find(s => s.id === state.selectedId) || null; }
+
+    function setTool(t) {
+      tool = t;
+      document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+      draft = null; drag = null; render();
+    }
+
+    function shapeBounds(s) {
+      if (s.type === 'rect') return { x: s.x, y: s.y, width: s.width, height: s.height };
+      if (s.type === 'ellipse') return { x: s.cx - s.rx, y: s.cy - s.ry, width: s.rx * 2, height: s.ry * 2 };
+      if (s.d && s.bounds) return s.bounds;
+      const xs = s.points.map(p => p.x), ys = s.points.map(p => p.y);
+      return { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+    }
+
+    function moveShape(s, dx, dy) {
+      if (s.type === 'rect') { s.x = clamp(round(s.x + dx), 0, 1024); s.y = clamp(round(s.y + dy), 0, 1024); }
+      else if (s.type === 'ellipse') { s.cx = clamp(round(s.cx + dx), 0, 1024); s.cy = clamp(round(s.cy + dy), 0, 1024); }
+      else if (s.points) { s.points = s.points.map(p => ({ x: clamp(round(p.x + dx), 0, 1024), y: clamp(round(p.y + dy), 0, 1024) })); }
+    }
+
+    function resizeShape(s, handle, pt) {
+      const b = shapeBounds(s);
+      const l = handle.includes('w') ? pt.x : b.x;
+      const r = handle.includes('e') ? pt.x : b.x + b.width;
+      const t = handle.includes('n') ? pt.y : b.y;
+      const bt = handle.includes('s') ? pt.y : b.y + b.height;
+      const x = Math.min(l, r), y = Math.min(t, bt);
+      const w = Math.max(2, Math.abs(r - l)), h = Math.max(2, Math.abs(bt - t));
+      if (s.type === 'rect') { s.x = round(x); s.y = round(y); s.width = round(w); s.height = round(h); }
+      else if (s.type === 'ellipse') { s.cx = round(x + w / 2); s.cy = round(y + h / 2); s.rx = round(w / 2); s.ry = round(h / 2); }
+      else if (s.points) {
+        const ow = b.width || 1, oh = b.height || 1;
+        s.points = s.points.map(p => ({ x: round(x + ((p.x - b.x) / ow) * w), y: round(y + ((p.y - b.y) / oh) * h) }));
+      }
+    }
+
+    function pathD(s) {
+      if (s.d) return s.d;
+      if (!s.points.length) return '';
+      return s.points.map((p, i) => `${i === 0 ? 'M' : 'L'}${round(p.x)} ${round(p.y)}`).join(' ');
+    }
+
+    function styleAttrs(s) {
+      return { fill: s.fill, stroke: s.stroke, 'stroke-width': s.strokeWidth, opacity: s.opacity, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    }
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(NS, tag);
+      Object.entries(attrs).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') el.setAttribute(k, v); });
+      return el;
+    }
+
+    function renderShape(s, selected) {
+      const attrs = styleAttrs(s);
+      let el;
+      if (s.type === 'rect') el = createSvgEl('rect', { x: s.x, y: s.y, width: s.width, height: s.height, rx: s.rx || 18, ...attrs });
+      else if (s.type === 'ellipse') el = createSvgEl('ellipse', { cx: s.cx, cy: s.cy, rx: s.rx, ry: s.ry, ...attrs });
+      else el = createSvgEl('path', { d: pathD(s), 'fill-rule': s.fillRule, ...attrs });
+      el.dataset.id = s.id;
+      el.classList.add('shape');
+      if (selected) el.classList.add('selected');
+      el.addEventListener('pointerdown', onShapePointerDown);
+      return el;
+    }
+
+    function renderSelection(s) {
+      if (!s) return;
+      const b = shapeBounds(s);
+      uiLayer.appendChild(createSvgEl('rect', { class: 'selectionBox', x: b.x, y: b.y, width: Math.max(1, b.width), height: Math.max(1, b.height) }));
+      if (s.lockedPosition || s.d) return;
+      [['nw', b.x, b.y], ['ne', b.x + b.width, b.y], ['sw', b.x, b.y + b.height], ['se', b.x + b.width, b.y + b.height]].forEach(([h, x, y]) => {
+        const n = createSvgEl('circle', { class: 'handle', cx: x, cy: y, r: 9 });
+        n.dataset.handle = h;
+        n.addEventListener('pointerdown', onHandlePointerDown);
+        uiLayer.appendChild(n);
+      });
+      if (s.type === 'path' && s.points) {
+        s.points.forEach((p, i) => {
+          const n = createSvgEl('circle', { class: 'node', cx: p.x, cy: p.y, r: 7 });
+          n.dataset.nodeIndex = i;
+          n.addEventListener('pointerdown', onNodePointerDown);
+          uiLayer.appendChild(n);
+        });
+      }
+    }
+
+    function generateThumbnailSvg() {
+      let svgParts = [];
+      state.shapes.forEach(s => {
+        const fill = s.fill || 'none';
+        const stroke = s.stroke || 'none';
+        const sw = s.strokeWidth || 0;
+        const op = s.opacity !== undefined ? s.opacity : 1;
+        const common = `fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${op}" stroke-linecap="round" stroke-linejoin="round"`;
+        const fr = s.fillRule ? ` fill-rule="${s.fillRule}"` : '';
+        if (s.type === 'rect') {
+          svgParts.push(`<rect x="${s.x}" y="${s.y}" width="${s.width}" height="${s.height}" rx="${s.rx || 18}" ${common} />`);
+        } else if (s.type === 'ellipse') {
+          svgParts.push(`<ellipse cx="${s.cx}" cy="${s.cy}" rx="${s.rx}" ry="${s.ry}" ${common} />`);
+        } else {
+          svgParts.push(`<path d="${pathD(s)}"${fr} ${common} />`);
+        }
+      });
+      return svgParts.join('');
+    }
+
+    function render() {
+      shapeLayer.replaceChildren();
+      uiLayer.replaceChildren();
+      gridLayer.style.display = state.showGrid ? '' : 'none';
+      ghostLayer.style.display = state.showGhost ? '' : 'none';
+      svg.style.transform = `scale(${state.zoom})`;
+      svg.style.transformOrigin = 'center';
+      state.shapes.forEach(s => shapeLayer.appendChild(renderShape(s, s.id === state.selectedId)));
+      if (draft) shapeLayer.appendChild(renderShape(draft, false));
+      renderSelection(getSelected());
+      renderLayers();
+      renderProps();
+      renderExport();
+      renderJson();
+      shapeLabel.textContent = `${state.shapes.length} shape${state.shapes.length === 1 ? '' : 's'}`;
+    }
+
+    function renderLayers() {
+      layerList.replaceChildren();
+      document.getElementById('accessoryType').value = state.accessoryType;
+      [...state.shapes].reverse().forEach(s => {
+        const item = document.createElement('div');
+        item.className = `layerItem${s.id === state.selectedId ? ' active' : ''}`;
+        item.innerHTML = `<span>${s.name || s.id}</span><b class="pill">${s.type}</b>`;
+        item.addEventListener('click', () => { state.selectedId = s.id; render(); });
+        layerList.appendChild(item);
+      });
+      if (!state.shapes.length) {
+        const e = document.createElement('p');
+        e.className = 'small'; e.textContent = 'No accessory shapes yet.';
+        layerList.appendChild(e);
+      }
+    }
+
+    function renderProps() {
+      const s = getSelected();
+      Object.values(propEls).forEach(el => { el.disabled = !s; });
+      if (!s) { propEls.shapeName.value = ''; return; }
+      propEls.shapeName.value = s.name || s.id;
+      propEls.fillCode.value = s.fill;
+      propEls.strokeCode.value = s.stroke;
+      propEls.strokeWidth.value = s.strokeWidth;
+      propEls.opacity.value = s.opacity;
+      if (isHex(s.fill)) propEls.fillPicker.value = s.fill;
+      if (isHex(s.stroke)) propEls.strokePicker.value = s.stroke;
+    }
+
+    function renderExport() { exportCode.value = exportGroup(); }
+
+    function renderJson() {
+      jsonState.value = JSON.stringify({ accessoryType: state.accessoryType, viewBox: '0 0 1024 1024', shapes: state.shapes }, null, 2);
+    }
+
+    function isHex(v) { return /^#[0-9a-f]{6}$/i.test(v); }
+
+    function codeValue(v) {
+      if (v === 'none') return '"none"';
+      if (/^[a-zA-Z_$][\w$]*$/.test(v)) return `{${v}}`;
+      return `"${v}"`;
+    }
+
+    function rnAttrs(attrs) {
+      return Object.entries(attrs)
+        .filter(([, v]) => v !== undefined && v !== null && v !== '')
+        .map(([k, v]) => {
+          if (k === 'fill' || k === 'stroke') return `${k}=${codeValue(v)}`;
+          if (['strokeWidth', 'opacity', 'cx', 'cy', 'rx', 'ry', 'x', 'y', 'width', 'height'].includes(k)) return `${k}={${round(Number(v))}}`;
+          return `${k}="${v}"`;
+        }).join(' ');
+    }
+
+    function exportGroup() {
+      const lines = ['<G>'];
+      state.shapes.forEach(s => {
+        const common = {
+          fill: s.fill, stroke: s.stroke, strokeWidth: Number(s.strokeWidth) || 0,
+          opacity: Number(s.opacity) === 1 ? undefined : s.opacity, fillRule: s.fillRule,
+          strokeLinecap: s.stroke !== 'none' ? 'round' : undefined,
+          strokeLinejoin: s.stroke !== 'none' ? 'round' : undefined,
+        };
+        if (s.type === 'rect') lines.push(`  <Path d="M${s.x} ${s.y}H${round(s.x + s.width)}V${round(s.y + s.height)}H${s.x}Z" ${rnAttrs(common)} />`);
+        else if (s.type === 'ellipse') lines.push(`  <Ellipse ${rnAttrs({ cx: s.cx, cy: s.cy, rx: s.rx, ry: s.ry, ...common })} />`);
+        else lines.push(`  <Path d="${pathD(s)}" ${rnAttrs(common)} />`);
+      });
+      lines.push('</G>');
+      return lines.join('\n');
+    }
+
+    function addShape(s) { pushHistory(); state.shapes.push(s); state.selectedId = s.id; setTool('select'); render(); }
+
+    function addMaskGuide() {
+      pushHistory();
+      state.shapes.push({
+        id: makeId('path'), type: 'path', name: 'mask-guide-face-cutout', d: MASK_GUIDE_D, bounds: MASK_GUIDE_BOUNDS,
+        fill: 'color1', stroke: '#7A3F1D', strokeWidth: 0, opacity: 0.82, fillRule: 'evenodd', lockedPosition: true,
+      });
+      state.selectedId = state.shapes[state.shapes.length - 1].id;
+      render(); showToast('Mask guide added');
+    }
+
+    function addAccessoryPreset() {
+      const pid = document.getElementById('presetSelect').value;
+      const preset = ACCESSORY_PRESETS[pid];
+      if (!preset) return;
+      pushHistory();
+      const added = preset.shapes.map(s => ({ ...clone(s), id: makeId(s.type), presetId: pid }));
+      state.accessoryType = preset.accessoryType;
+      state.shapes.push(...added);
+      state.selectedId = added[0]?.id || null;
+      setTool('select'); render(); showToast(`${preset.label} added`);
+    }
+
+    function onCanvasPointerDown(e) {
+      if (e.target !== svg && e.target.closest('#shapeLayer, #uiLayer')) return;
+      const pt = pointFromEvent(e);
+      if (tool === 'select') { state.selectedId = null; render(); return; }
+      svg.setPointerCapture(e.pointerId);
+      if (tool === 'rect') {
+        draft = { id: makeId('rect'), type: 'rect', name: 'new-rect', x: pt.x, y: pt.y, width: 1, height: 1, rx: 18, ...DEFAULT_STYLE };
+        drag = { mode: 'draw', start: pt };
+      } else if (tool === 'ellipse') {
+        draft = { id: makeId('ellipse'), type: 'ellipse', name: 'new-ellipse', cx: pt.x, cy: pt.y, rx: 1, ry: 1, ...DEFAULT_STYLE };
+        drag = { mode: 'draw', start: pt };
+      } else if (tool === 'path') {
+        draft = { id: makeId('path'), type: 'path', name: 'new-path', points: [pt], ...DEFAULT_STYLE, fill: 'none', stroke: '#70e3ff', strokeWidth: 12 };
+        drag = { mode: 'path' };
+      }
+      render();
+    }
+
+    function onCanvasPointerMove(e) {
+      const pt = pointFromEvent(e);
+      coordLabel.textContent = `x ${pt.x}, y ${pt.y}`;
+      if (!drag) return;
+      if (drag.mode === 'draw' && draft) {
+        const x = Math.min(drag.start.x, pt.x), y = Math.min(drag.start.y, pt.y);
+        const w = Math.abs(pt.x - drag.start.x), h = Math.abs(pt.y - drag.start.y);
+        if (draft.type === 'rect') { draft.x = round(x); draft.y = round(y); draft.width = round(Math.max(1, w)); draft.height = round(Math.max(1, h)); }
+        else if (draft.type === 'ellipse') { draft.cx = round(x + w / 2); draft.cy = round(y + h / 2); draft.rx = round(Math.max(1, w / 2)); draft.ry = round(Math.max(1, h / 2)); }
+        render();
+      } else if (drag.mode === 'path' && draft) {
+        const prev = draft.points[draft.points.length - 1];
+        if (Math.hypot(pt.x - prev.x, pt.y - prev.y) > 8) { draft.points.push(pt); render(); }
+      } else if (drag.mode === 'move') {
+        const s = getSelected(); if (!s) return;
+        moveShape(s, pt.x - drag.last.x, pt.y - drag.last.y);
+        drag.last = pt; render();
+      } else if (drag.mode === 'node') {
+        const s = getSelected(); if (!s || s.type !== 'path') return;
+        s.points[drag.index] = pt; render();
+      } else if (drag.mode === 'resize') {
+        const s = getSelected(); if (!s) return;
+        resizeShape(s, drag.handle, pt); render();
+      }
+    }
+
+    function onCanvasPointerUp(e) {
+      if (draft && drag && (drag.mode === 'draw' || drag.mode === 'path')) {
+        if (draft.type !== 'path' || draft.points.length > 1) {
+          const finished = clone(draft); draft = null; drag = null; addShape(finished); return;
+        }
+      }
+      draft = null; drag = null; render();
+      try { svg.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+
+    function onShapePointerDown(e) {
+      if (tool !== 'select') return;
+      e.stopPropagation();
+      state.selectedId = e.currentTarget.dataset.id;
+      const s = getSelected();
+      if (s && s.lockedPosition) { render(); return; }
+      pushHistory();
+      drag = { mode: 'move', last: pointFromEvent(e) };
+      svg.setPointerCapture(e.pointerId);
+      render();
+    }
+
+    function onNodePointerDown(e) {
+      e.stopPropagation(); pushHistory();
+      drag = { mode: 'node', index: Number(e.currentTarget.dataset.nodeIndex) };
+      svg.setPointerCapture(e.pointerId);
+    }
+
+    function onHandlePointerDown(e) {
+      e.stopPropagation(); pushHistory();
+      drag = { mode: 'resize', handle: e.currentTarget.dataset.handle };
+      svg.setPointerCapture(e.pointerId);
+    }
+
+    function updateSelected(fn) {
+      const s = getSelected(); if (!s) return;
+      pushHistory(); fn(s); render();
+    }
+
+    function reorder(dir) {
+      const i = state.shapes.findIndex(s => s.id === state.selectedId);
+      if (i < 0) return;
+      const ni = i + dir;
+      if (ni < 0 || ni >= state.shapes.length) return;
+      pushHistory();
+      const [s] = state.shapes.splice(i, 1);
+      state.shapes.splice(ni, 0, s);
+      render();
+    }
+
+    function duplicateSelected() {
+      const s = getSelected(); if (!s) return;
+      pushHistory();
+      const c = clone(s);
+      c.id = makeId(s.type); c.name = `${s.name || s.id}-copy`;
+      moveShape(c, 24, 24);
+      state.shapes.push(c); state.selectedId = c.id; render();
+    }
+
+    function deleteSelected() {
+      if (!state.selectedId) return;
+      pushHistory();
+      state.shapes = state.shapes.filter(s => s.id !== state.selectedId);
+      state.selectedId = null; render();
+    }
+
+    function nudgeSelected(dx, dy) {
+      const s = getSelected(); if (!s) return;
+      pushHistory(); moveShape(s, dx, dy); render();
+    }
+
+    function copyExport() {
+      exportCode.value = exportGroup();
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(exportCode.value).then(() => showToast('Copied SVG group'));
+        return;
+      }
+      exportCode.focus(); exportCode.select(); document.execCommand('copy');
+      showToast('Copied SVG group');
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1200);
+    }
+
+    // --- Save / Load API ---
+    async function saveDesign() {
+      const name = document.getElementById('designName').value.trim();
+      if (!name) { showToast('Enter a design name'); return; }
+      const author = document.getElementById('authorName').value.trim() || 'Anonymous';
+      const thumbnail = generateThumbnailSvg();
+      const body = { name, author, type: state.accessoryType, shapes: state.shapes, thumbnail };
+
+      try {
+        if (editingId) {
+          await fetch(`/api/designs/${editingId}`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+          });
+          showToast('Design updated!');
+        } else {
+          const res = await fetch('/api/designs', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+          });
+          const data = await res.json();
+          editingId = data.id;
+          window.history.replaceState(null, '', `/edit/${editingId}`);
+          showToast('Design saved!');
+        }
+        document.getElementById('saveStatus').textContent = `Saved as "${name}"`;
+      } catch (err) {
+        showToast('Save failed');
+      }
+    }
+
+    async function loadDesignFromUrl() {
+      const match = location.pathname.match(/^\/edit\/(.+)$/);
+      if (!match) return;
+      const id = match[1];
+      try {
+        const res = await fetch(`/api/designs/${id}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        editingId = data.id;
+        state.accessoryType = data.type || 'hat';
+        state.shapes = data.shapes || [];
+        state.selectedId = null;
+        document.getElementById('designName').value = data.name || '';
+        document.getElementById('authorName').value = data.author || '';
+        document.getElementById('saveStatus').textContent = `Editing "${data.name}"`;
+        idCounter = Math.max(1, ...state.shapes.map(s => Number(String(s.id).replace(/\D/g, '')) || 0)) + 1;
+        render();
+      } catch (_) {}
+    }
+
+    // --- Event Bindings ---
+    document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+    svg.addEventListener('pointerdown', onCanvasPointerDown);
+    svg.addEventListener('pointermove', onCanvasPointerMove);
+    svg.addEventListener('pointerup', onCanvasPointerUp);
+    svg.addEventListener('pointercancel', onCanvasPointerUp);
+
+    document.getElementById('undoBtn').addEventListener('click', undo);
+    document.getElementById('redoBtn').addEventListener('click', redo);
+    document.getElementById('duplicateBtn').addEventListener('click', duplicateSelected);
+    document.getElementById('deleteBtn').addEventListener('click', deleteSelected);
+    document.getElementById('maskGuideBtn').addEventListener('click', addMaskGuide);
+    document.getElementById('addPresetBtn').addEventListener('click', addAccessoryPreset);
+    document.getElementById('backBtn').addEventListener('click', () => reorder(-1));
+    document.getElementById('forwardBtn').addEventListener('click', () => reorder(1));
+    document.getElementById('copyBtn').addEventListener('click', copyExport);
+    document.getElementById('refreshExportBtn').addEventListener('click', renderExport);
+    document.getElementById('syncJsonBtn').addEventListener('click', renderJson);
+    document.getElementById('saveBtn').addEventListener('click', saveDesign);
+
+    document.getElementById('loadJsonBtn').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(jsonState.value);
+        pushHistory();
+        state.accessoryType = parsed.accessoryType || state.accessoryType;
+        state.shapes = Array.isArray(parsed.shapes) ? parsed.shapes : [];
+        state.selectedId = null;
+        render(); showToast('JSON loaded');
+      } catch (_) { showToast('Invalid JSON'); }
+    });
+
+    document.getElementById('gridBtn').addEventListener('click', e => {
+      state.showGrid = !state.showGrid;
+      e.currentTarget.classList.toggle('active', state.showGrid); render();
+    });
+    document.getElementById('ghostBtn').addEventListener('click', e => {
+      state.showGhost = !state.showGhost;
+      e.currentTarget.classList.toggle('active', state.showGhost); render();
+    });
+    document.getElementById('ghostOpacity').addEventListener('input', e => ghostLayer.setAttribute('opacity', e.target.value));
+    document.getElementById('accessoryType').addEventListener('change', e => { state.accessoryType = e.target.value; renderJson(); });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { state.zoom = clamp(round(state.zoom - 0.1), 0.6, 1.8); render(); });
+    document.getElementById('zoomInBtn').addEventListener('click', () => { state.zoom = clamp(round(state.zoom + 0.1), 0.6, 1.8); render(); });
+    document.getElementById('zoomResetBtn').addEventListener('click', () => { state.zoom = 1; render(); });
+
+    propEls.shapeName.addEventListener('change', e => updateSelected(s => { s.name = e.target.value.trim() || s.id; }));
+    propEls.fillPicker.addEventListener('input', e => updateSelected(s => { s.fill = e.target.value; }));
+    propEls.fillCode.addEventListener('change', e => updateSelected(s => { s.fill = e.target.value.trim() || 'none'; }));
+    propEls.strokePicker.addEventListener('input', e => updateSelected(s => { s.stroke = e.target.value; }));
+    propEls.strokeCode.addEventListener('change', e => updateSelected(s => { s.stroke = e.target.value.trim() || 'none'; }));
+    propEls.strokeWidth.addEventListener('change', e => updateSelected(s => { s.strokeWidth = Math.max(0, Number(e.target.value) || 0); }));
+    propEls.opacity.addEventListener('input', e => updateSelected(s => { s.opacity = Number(e.target.value); }));
+
+    window.addEventListener('keydown', e => {
+      if (e.target.matches('input, textarea, select')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.shiftKey ? redo() : undo(); e.preventDefault(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { redo(); e.preventDefault(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelected(); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { nudgeSelected(e.shiftKey ? -10 : -1, 0); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { nudgeSelected(e.shiftKey ? 10 : 1, 0); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { nudgeSelected(0, e.shiftKey ? -10 : -1); e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { nudgeSelected(0, e.shiftKey ? 10 : 1); e.preventDefault(); }
+      else if (e.key.toLowerCase() === 'v') setTool('select');
+      else if (e.key.toLowerCase() === 'r') setTool('rect');
+      else if (e.key.toLowerCase() === 'e') setTool('ellipse');
+      else if (e.key.toLowerCase() === 'p') setTool('path');
+    });
+
+    // --- Init ---
+    if (location.pathname.startsWith('/edit/')) {
+      state.shapes = [];
+      loadDesignFromUrl();
+    } else {
+      state.shapes = [
+        { id: makeId('rect'), type: 'rect', name: 'sample-hat-band', x: 386, y: 232, width: 252, height: 42, rx: 18, fill: 'color1', stroke: '#070810', strokeWidth: 8, opacity: 1 },
+        { id: makeId('ellipse'), type: 'ellipse', name: 'sample-brim', cx: 512, cy: 286, rx: 172, ry: 30, fill: 'color2', stroke: '#070810', strokeWidth: 8, opacity: 1 },
+      ];
+      state.selectedId = state.shapes[0].id;
+    }
+    render();
+  </script>
+</body>
+</html>
